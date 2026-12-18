@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FOUR SEASONS · Editor</title>
+<style>
+  :root { color-scheme: dark; --accent:#FFB454; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:18px; background:#0D0A12; color:#FFF3DC;
+         font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+         background-image:
+           radial-gradient(1px 1px at 12% 20%,rgba(255,255,255,.20),transparent),
+           radial-gradient(1px 1px at 55% 8%,rgba(255,255,255,.18),transparent),
+           radial-gradient(ellipse at 88% 0%,rgba(255,180,84,.14),transparent 55%),
+           repeating-linear-gradient(0deg,transparent 0 39px,rgba(255,180,84,.018) 39px 40px); }
+  .hero { display:flex; gap:18px; align-items:stretch; padding:16px 18px; border:1px solid #4A3448;
+          border-radius:12px; background:linear-gradient(115deg,#1B1220 0%,#17111F 55%,#0B0810 100%);
+          position:relative; overflow:hidden; box-shadow:inset 0 0 40px rgba(0,0,0,.35); }
+  .brand { min-width:250px; }
+  .pistons { display:flex; gap:6px; margin-bottom:10px; }
+  .pistons span { width:34px; height:8px; border-radius:4px; }
+  .brand h1 { margin:0; font-size:27px; letter-spacing:.16em; color:#FFF3DC; }
+  .brand p { margin:6px 0 0; color:#B09A8A; font-size:11px; letter-spacing:.14em; }
+  .status { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .pill { padding:4px 10px; border:1px solid #4A3448; border-radius:999px; font-size:11px;
+          color:#B09A8A; background:rgba(20,16,24,.8); }
+  .pill b { color:var(--accent); font-weight:600; }
+  .device { margin-left:auto; width:480px; max-width:100%; }
+  .device canvas { width:100%; height:auto; display:block; border:1px solid #4A3448; border-radius:6px;
+                   background:#000; }
+  h2 { font-size:12px; letter-spacing:.20em; color:#FFF3DC; margin:22px 0 10px; padding-bottom:6px;
+       border-bottom:1px solid rgba(255,180,84,.18); }
+  h2::before { content:""; display:inline-block; width:4px; height:11px; margin-right:9px;
+               vertical-align:-1px; background:var(--accent); box-shadow:0 0 9px rgba(255,180,84,.75); }
+  .motors { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .motor { border:1px solid #4A3448; border-radius:10px; background:rgba(24,17,32,.9); padding:12px; cursor:pointer; }
+  .motor.on { border-color:var(--accent); box-shadow:0 0 16px rgba(255,180,84,.22); }
+  .motor h3 { margin:0 0 4px; font-size:15px; letter-spacing:.12em; }
+  .motor p { margin:0; color:#B09A8A; font-size:12px; }
+  .motor .now { color:#FFF3DC; font-weight:600; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs button { background:#201824; color:#B09A8A; border:1px solid #4A3448; border-radius:6px;
+                 padding:6px 12px; cursor:pointer; font-size:11px; letter-spacing:.08em; }
+  .tabs button.on { background:var(--accent); color:#141018; border-color:var(--accent); font-weight:700; }
+  .panel { border:1px solid #4A3448; border-radius:10px; background:rgba(24,17,32,.85);
+           padding:14px; min-height:110px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:10px; }
+  .ctl { display:grid; grid-template-columns:1fr auto; gap:4px 8px; align-items:center; }
+  .ctl label { grid-column:1/-1; color:#B09A8A; font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+  .ctl output { color:#FFF3DC; font-variant-numeric:tabular-nums; font-size:12px; min-width:56px; text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  select { grid-column:1/-1; width:100%; background:#0D0A12; color:#FFF3DC; border:1px solid #4A3448;
+           border-radius:5px; padding:5px; }
+  .patches { display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:6px; }
+  .patches button { text-align:left; background:#201824; color:#FFF3DC; border:1px solid #4A3448;
+                    border-radius:6px; padding:7px 9px; cursor:pointer; font-size:12px; }
+  .patches button:hover { border-color:var(--accent); }
+  .patches button.on { background:var(--accent); color:#141018; font-weight:700; }
+  .patches small { display:block; color:#8A7494; font-size:10px; letter-spacing:.08em; }
+  .patches button.on small { color:#3A2B12; }
+  .piano-wrap { padding:12px; }
+  .piano { position:relative; height:158px; display:flex; user-select:none; touch-action:none;
+           border-radius:8px; background:linear-gradient(#241A2E,#0D0A12); overflow:hidden; }
+  .key { position:relative; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .key.white { flex:1; margin:0 1px; border:1px solid #8A8B88; border-top:0; border-radius:0 0 7px 7px;
+               background:linear-gradient(180deg,#FAF7EF 0%,#EDE7D8 76%,#C6BFAE 100%); }
+  .key.white span { position:absolute; bottom:9px; left:0; right:0; text-align:center;
+                    font-size:10px; color:#4B4A47; pointer-events:none; }
+  .key.white.down { background:linear-gradient(180deg,#FFE1B0 0%,#FFC978 100%); }
+  .key.black { position:absolute; top:0; height:62%; z-index:2; border:1px solid #04060A;
+               border-radius:0 0 5px 5px; background:linear-gradient(180deg,#313B4C 0%,#141A24 66%,#05070B 100%); }
+  .key.black::after { content:attr(data-label); position:absolute; bottom:6px; left:0; right:0;
+                      text-align:center; font-size:9px; color:#8193AE; pointer-events:none; }
+  .key.black.down { background:linear-gradient(180deg,#FFB454,#B96A1E); }
+  .note { color:#8A7494; font-size:11px; margin-top:9px; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="brand">
+    <div class="pistons" aria-hidden="true">
+      <span style="background:#FFB454"></span><span style="background:#FF5A4E"></span><span style="background:#4EA8FF"></span><span style="background:#B987FF"></span>
+    </div>
+    <h1>FOUR SEASONS</h1>
+    <p>JUPITER · MINIMOOG · UB-XA · PROPHET — LAYERED</p>
+    <div class="status">
+      <span class="pill">EDIT <b id="st-motor">JUPITER</b></span>
+      <span class="pill">PRESET <b id="st-preset">1/40</b></span>
+      <span class="pill">VOICES <b id="st-voices">0</b></span>
+      <span class="pill">PAGE <b id="st-page">MOTORS</b></span>
+      <span class="pill">DEMO <b id="st-demo">OFF</b></span>
+    </div>
+    <div id="motor-includes" style="margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+      <label style="font-size:12px;letter-spacing:.08em;color:#FFF3DC;cursor:pointer"><input type="checkbox" id="inc-0" checked> JUPITER</label>
+      <label style="font-size:12px;letter-spacing:.08em;color:#FFF3DC;cursor:pointer"><input type="checkbox" id="inc-1"> MINIMOOG</label>
+      <label style="font-size:12px;letter-spacing:.08em;color:#FFF3DC;cursor:pointer"><input type="checkbox" id="inc-2"> UB-XA</label>
+      <label style="font-size:12px;letter-spacing:.08em;color:#FFF3DC;cursor:pointer"><input type="checkbox" id="inc-3"> PROPHET</label>
+    </div>
+    <button id="demo-btn" style="margin-top:12px;background:#201824;color:#FFF3DC;border:1px solid #4A3448;border-radius:6px;padding:7px 14px;cursor:pointer;font-size:12px;letter-spacing:.1em">
+      PLAY DEMO
+    </button>
+    <p style="margin-top:12px;letter-spacing:0;text-transform:none;font-size:12px">
+      Tick the motors to include in the sound (checkboxes), click a motor to edit/load its presets, then play from the keys.
+    </p>
+  </div>
+  <div class="device"><canvas id="screen" width="480" height="320"></canvas></div>
+</div>
+
+<h2>MOTORS</h2>
+<div class="motors" id="motors"></div>
+
+<h2 id="bank-title">PRESETS — JUPITER (40)</h2>
+<div class="patches" id="patches"></div>
+
+<h2>PARAMETERS</h2>
+<div class="tabs" id="tabs"></div>
+<div class="panel"><div class="grid" id="controls"></div></div>
+
+<h2>KEYBOARD</h2>
+<div class="panel piano-wrap"><div class="piano" id="keys"></div>
+  <div class="note">Mouse, touch <b>or your computer keyboard</b> plays the selected motor (all four in ALL mode):
+    bottom row <b>Z X C V B N M</b> (black keys <b>S D&nbsp; G H J</b>) and top row
+    <b>Q W E R T Y U</b> (black keys <b>2 3&nbsp; 5 6 7</b>); <b>←/→</b> shift octave.
+    The keys play in every tab and mode, even right after using the sliders;
+    press <b>PLAY DEMO</b> (or the device's PLAY key) to hear the phrase loop.
+    Hardware keys, pads and MIDI still work; the firmware is fully playable without this page.</div>
+</div>
+
+<script src="vibe-editor.js"></script>
+<script src="presets.generated.js"></script>
+<script>
+(async () => {
+  await vibe.ready;
+  const $ = (id) => document.getElementById(id);
+  const MOTORS = [
+    { name: 'JUPITER',  color: '#FFB454', desc: 'Lush pads, strings, brass — 2-pole' },
+    { name: 'MINIMOOG', color: '#FF5A4E', desc: 'Mono bass & leads — ladder, drive' },
+    { name: 'UB-XA',    color: '#4EA8FF', desc: 'Wide brass & pads — pitch envelope' },
+    { name: 'PROPHET',  color: '#B987FF', desc: 'Vintage poly — Poly Mod routing' },
+  ];
+  const bank = window.FOUR_PRESETS || [];
+  let edit = 0;
+  const presetsOf = (p) => bank.filter(x => x.m === p);
+  let cur = [0, 0, 0, 0];
+
+  function setAccent(m) {
+    document.documentElement.style.setProperty('--accent', MOTORS[m].color);
+  }
+
+  // Motor cards
+  MOTORS.forEach((mt, m) => {
+    const d = document.createElement('div');
+    d.className = 'motor' + (m === edit ? ' on' : '');
+    d.dataset.motor = String(m);
+    d.innerHTML = '<h3 style="color:' + mt.color + '">' + mt.name + '</h3>' +
+      '<p>' + mt.desc + '</p><p class="now" id="now-' + m + '">—</p>';
+    d.onclick = () => { vibe.send(new Uint8Array([0x46, m])); };
+    $('motors').append(d);
+  });
+
+  function renderPatches() {
+    const m = edit, host = $('patches');
+    host.replaceChildren();
+    $('bank-title').textContent = 'PRESETS — ' + MOTORS[m].name + ' (40)';
+    presetsOf(m).forEach((p) => {
+      const b = document.createElement('button');
+      if (p.i === cur[m]) b.className = 'on';
+      b.innerHTML = String(p.i + 1).padStart(2, '0') + ' · ' + p.name +
+        '<small>' + p.cat + '</small>';
+      b.onclick = () => vibe.send(new Uint8Array([0x46, m, p.i & 255]));
+      host.append(b);
+    });
+  }
+
+  // Parameter tabs (group = "TAB · CARD")
+  const tabs = $('tabs');
+  const tabNames = [];
+  for (const p of vibe.params) {
+    const t = (p.group || 'JUPITER · OSC').split('·')[0].trim().toUpperCase();
+    if (!tabNames.includes(t)) tabNames.push(t);
+  }
+  let activeTab = tabNames[0];
+  const controls = [];
+  for (const t of tabNames) {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.onclick = () => { activeTab = t; renderControls(); };
+    tabs.append(b);
+  }
+  function renderControls() {
+    [...tabs.children].forEach(b => b.classList.toggle('on', b.textContent === activeTab));
+    const host = $('controls');
+    host.replaceChildren();
+    controls.length = 0;
+    for (const p of vibe.params) {
+      const t = (p.group || '').split('·')[0].trim().toUpperCase();
+      if (t !== activeTab) continue;
+      const wrap = document.createElement('div'); wrap.className = 'ctl';
+      const label = document.createElement('label'); label.textContent = p.name;
+      const out = document.createElement('output');
+      let input;
+      if (p.choices && p.choices.length) {
+        input = document.createElement('select');
+        p.choices.forEach((name, k) => input.add(new Option(name, k)));
+        input.onchange = () => vibe.set(p.i, Number(input.value));
+      } else {
+        input = document.createElement('input');
+        input.type = 'range'; input.min = '0'; input.max = '1000'; input.step = '1';
+        input.oninput = () => vibe.set(p.i, p.min + Number(input.value) / 1000 * (p.max - p.min));
+      }
+      input.ondblclick = () => vibe.set(p.i, p.def);
+      // Hand the keyboard back to the piano after use (the note keys work
+      // even while focused, but arrows return to octave shift too).
+      input.addEventListener('change', () => input.blur());
+      wrap.append(label, input, out); host.append(wrap);
+      controls.push({ p, input, out });
+    }
+    updateValues(vibe.values);
+  }
+  function fmt(p, v) {
+    if (p.choices && p.choices.length)
+      return p.choices[Math.max(0, Math.min(p.choices.length - 1, Math.round(v - p.min)))];
+    return Number(v).toFixed(2) + (p.unit ? ' ' + p.unit : '');
+  }
+  function updateValues(vs) {
+    for (const { p, input, out } of controls) {
+      const v = vs[p.i];
+      if (v === undefined) continue;
+      if (p.choices && p.choices.length) input.value = String(choiceIdx(v, p));
+      else if (document.activeElement !== input)
+        input.value = String(Math.max(0, Math.min(1000, Math.round((v - p.min) / (p.max - p.min) * 1000))));
+      out.textContent = fmt(p, v);
+    }
+  }
+  function choiceIdx(v, p) {
+    const k = Math.max(0, Math.min(p.choices.length - 1, Math.round(v - p.min)));
+    return k;
+  }
+  vibe.onValues(updateValues);
+
+  renderPatches();
+  renderControls();
+  setAccent(0);
+
+  vibe.onData((bytes) => {
+    if (!bytes || bytes.length < 8 || bytes[0] !== 0x46) return;
+    const nm = bytes[1];
+    if (nm !== edit && nm >= 0 && nm < 4) {
+      edit = nm; setAccent(edit);
+      document.querySelectorAll('.motor').forEach(el =>
+        el.classList.toggle('on', Number(el.dataset.motor) === edit));
+      renderPatches();
+      if (tabNames.includes(MOTORS[edit].name) && activeTab !== MOTORS[edit].name &&
+          tabNames.includes(activeTab) && MOTORS.some(mt => mt.name === activeTab)) {
+        activeTab = MOTORS[edit].name; renderControls();
+      }
+    }
+    for (let m = 0; m < 4; m++) {
+      cur[m] = bytes[2 + m];
+      const el = $('now-' + m);
+      const pr = presetsOf(m)[cur[m]];
+      if (el && pr) el.textContent = String(cur[m] + 1).padStart(2, '0') + ' · ' + pr.name;
+    }
+    $('st-motor').textContent = MOTORS[edit].name;
+    $('st-preset').textContent = String(cur[edit] + 1) + '/40';
+    $('st-voices').textContent = String(bytes[7]);
+    $('st-page').textContent = ['MOTORS','SOUND','ENV','LFO','BANK','HELP'][bytes[6]] || 'MOTORS';
+    const modeEl = $('st-mode'); if (modeEl && bytes.length > 8) modeEl.textContent = bytes[8] ? 'ALL SYNTHS' : 'ONE SYNTH';
+    if (bytes.length > 9) $('st-demo').textContent = bytes[9] ? 'PLAYING' : 'OFF';
+    syncIncludes();
+    renderPatches();
+  });
+
+  const INC_IDS = ['mix_1_include','mix_2_include','mix_3_include','mix_4_include'];
+  const incTouched = {};
+  function syncIncludes() {
+    INC_IDS.forEach((id, m) => {
+      const p = vibe.byId(id);
+      const el = $('inc-' + m);
+      if (!p || !el) return;
+      if (incTouched[m] && Date.now() - incTouched[m] < 800) return; // don't fight recent user click
+      el.checked = vibe.values[p.i] > 0.5;
+    });
+  }
+  INC_IDS.forEach((id, m) => {
+    const el = $('inc-' + m);
+    if (!el) return;
+    el.addEventListener('change', () => {
+      const p = vibe.byId(id);
+      if (!p) return;
+      incTouched[m] = Date.now();
+      vibe.set(p.i, el.checked ? 1 : 0); // checked = include
+      syncIncludes();
+    });
+  });
+  if (vibe.onChange) vibe.onChange(() => syncIncludes());
+  setInterval(syncIncludes, 250);
+  $('demo-btn').onclick = () => vibe.send(new Uint8Array([0x44]));
+
+  const canvas = $('screen');
+  vibe.onFrame((fb) => vibe.paint(canvas, fb));
+
+  // Piano: C2 (36) .. C5 (72)
+  const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const BLACK = [1, 3, 6, 8, 10];
+  const nameOf = (n) => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+  const isBlack = (n) => BLACK.includes(n % 12);
+  const FIRST = 36, LAST = 72;
+  const whiteCount = Array.from({ length: LAST - FIRST }, (_, i) => FIRST + i).filter(n => !isBlack(n)).length;
+  const whitePct = 100 / whiteCount, blackPct = whitePct * 0.62;
+  const piano = $('keys');
+  let whites = 0;
+  for (let n = FIRST; n < LAST; n++) {
+    const key = document.createElement('div');
+    key.className = 'key ' + (isBlack(n) ? 'black' : 'white');
+    key.dataset.note = String(n);
+    if (isBlack(n)) {
+      key.dataset.label = nameOf(n);
+      key.style.left = 'calc(' + (whites * whitePct) + '% - ' + (blackPct / 2) + '%)';
+      key.style.width = blackPct + '%';
+    } else {
+      const label = document.createElement('span');
+      label.textContent = nameOf(n);
+      key.append(label); whites++;
+    }
+    piano.append(key);
+  }
+  const held = new Map();
+  function press(pid, note) {
+    if (held.get(pid) === note) return;
+    release(pid); held.set(pid, note);
+    const key = piano.querySelector('[data-note="' + note + '"]');
+    if (key) key.classList.add('down');
+    vibe.note(note, 0.85);
+  }
+  function release(pid) {
+    const note = held.get(pid);
+    if (note === undefined) return;
+    held.delete(pid);
+    const key = piano.querySelector('[data-note="' + note + '"]');
+    if (key) key.classList.remove('down');
+    vibe.note(note, 0);
+  }
+  const keyAt = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return el && el.closest ? el.closest('.key') : null;
+  };
+  piano.addEventListener('pointerdown', (e) => {
+    const key = keyAt(e.clientX, e.clientY);
+    if (!key || !piano.contains(key)) return;
+    e.preventDefault();
+    if (key.setPointerCapture) key.setPointerCapture(e.pointerId);
+    press(e.pointerId, Number(key.dataset.note));
+  });
+  piano.addEventListener('pointermove', (e) => {
+    if (!held.has(e.pointerId)) return;
+    const key = keyAt(e.clientX, e.clientY);
+    if (key && piano.contains(key)) press(e.pointerId, Number(key.dataset.note));
+  });
+  const end = (e) => release(e.pointerId);
+  piano.addEventListener('pointerup', end);
+  piano.addEventListener('pointercancel', end);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('blur', () => { for (const id of [...held.keys()]) release(id); });
+  piano.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Computer keyboard playing: two rows like a piano (Z-row = low octave,
+  // Q-row = one octave up), arrows shift the base octave. Ignored while a
+  // slider/select has focus so typing there never triggers notes.
+  const KEYMAP = {
+    KeyZ: 0, KeyS: 1, KeyX: 2, KeyD: 3, KeyC: 4, KeyV: 5, KeyG: 6, KeyB: 7,
+    KeyH: 8, KeyN: 9, KeyJ: 10, KeyM: 11, Comma: 12, KeyL: 13, Period: 14,
+    KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18,
+    KeyT: 19, Digit6: 20, KeyY: 21, Digit7: 22, KeyU: 23, KeyI: 24,
+  };
+  let kbBase = 48; // C3; Q-row adds +12
+  const kbHeld = new Map(); // KeyboardEvent.code -> note
+  // Note keys work in every mode -- even right after dragging a slider or
+  // using a select (which otherwise keeps keyboard focus and would leave
+  // the piano dead). Only real text entry keeps its keys.
+  const kbActive = () => {
+    const t = document.activeElement;
+    return !(t && (t.tagName === 'TEXTAREA' ||
+      (t.tagName === 'INPUT' && /^(text|search|tel|url|password)$/.test(t.type || ''))));
+  };
+  const kbOnControl = () => {
+    const t = document.activeElement;
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT');
+  };
+  function kbPress(code) {
+    const off = KEYMAP[code];
+    if (off === undefined || kbHeld.has(code)) return;
+    const note = Math.max(0, Math.min(127, kbBase + off));
+    kbHeld.set(code, note);
+    const key = piano.querySelector('[data-note="' + note + '"]');
+    if (key) key.classList.add('down');
+    vibe.note(note, 0.85);
+  }
+  function kbRelease(code) {
+    const note = kbHeld.get(code);
+    if (note === undefined) return;
+    kbHeld.delete(code);
+    const key = piano.querySelector('[data-note="' + note + '"]');
+    if (key) key.classList.remove('down');
+    vibe.note(note, 0);
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      if (!kbActive() || kbOnControl()) return; // arrows still adjust a focused slider/select
+      e.preventDefault();
+      kbBase += e.code === 'ArrowRight' ? 12 : -12;
+      if (kbBase < 12) kbBase = 12;
+      if (kbBase > 96) kbBase = 96;
+      return;
+    }
+    if (!kbActive()) return;
+    if (KEYMAP[e.code] !== undefined) { e.preventDefault(); kbPress(e.code); }
+  });
+  window.addEventListener('keyup', (e) => kbRelease(e.code));
+  window.addEventListener('blur', () => { for (const c of [...kbHeld.keys()]) kbRelease(c); });
+})();
+</script>
+</body>
+</html>

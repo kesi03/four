@@ -1,0 +1,101 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Zig 0.13.0
+        shell: bash
+        run: |
+          curl -fsSLo zig.tar.xz https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz
+          tar -xf zig.tar.xz
+          echo "$GITHUB_WORKSPACE/zig-linux-x86_64-0.13.0" >> "$GITHUB_PATH"
+
+      - name: Regenerate presets and icon
+        shell: bash
+        run: |
+          python3 tools/make_presets.py
+          python3 tools/make_icon.py
+
+      - name: Fetch VIBE FM SDK
+        shell: bash
+        run: sh scripts/fetch-sdk.sh
+
+      - name: Build firmware
+        shell: bash
+        run: sh sdk/tools/build.sh ../firmware/four
+
+      - name: Validate firmware
+        shell: bash
+        run: node sdk/tools/vibe-check.mjs sdk/build/four.wasm --manifest firmware/four/firmware.json --seconds 5
+
+      - name: Render scripted audio and display
+        shell: bash
+        run: |
+          mkdir -p sdk/build/four-test
+          node sdk/tools/wasmtest.mjs sdk/build/four.wasm \
+            firmware/four/wasmtest.json sdk/build/four-test
+
+      - name: Render demo phrase script
+        shell: bash
+        run: |
+          mkdir -p sdk/build/four-demo
+          node sdk/tools/wasmtest.mjs sdk/build/four.wasm \
+            firmware/four/wasmtest-demo.json sdk/build/four-demo
+
+      - name: Put licences and cheat sheet in the zip
+        shell: bash
+        run: python3 scripts/package.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: four
+          path: |
+            sdk/build/four.zip
+            sdk/build/four.wasm
+            LICENSE
+            THIRD-PARTY-NOTICES.md
+            four.cheat.html
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the built firmware
+        uses: actions/download-artifact@v4
+        with:
+          name: four
+          path: release-assets
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          find release-assets -type f -print0 | \
+            xargs -0 gh release create "$GITHUB_REF_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$GITHUB_REF_NAME" \
+              --notes "Built from this tag by GitHub Actions. The zip contains the licence, third-party notices and cheat sheet."

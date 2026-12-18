@@ -1,0 +1,10 @@
+{
+  "what": "Four classic-inspired synth engines in one VIBE FM instrument: Jupiter-style 2-pole pads, mono Minimoog-style ladder bass and leads, UB-Xa-style wide brass and Prophet-style Poly Mod polysynth. 40 presets per motor (160 total), each motor with its own parameters and mixer strip, one synth by default — choose a motor and play, or layer all four (F5).",
+  "author": "Kester Simm",
+  "kinds": [
+    "synth"
+  ],
+  "image": "docs/card.png",
+  "color": "#FFB454",
+  "sounds": "none - all synthesised by four independent oscillator/filter engines; independent approximations inspired by classic architectures, no factory presets, code or samples from the original instruments are used"
+}
